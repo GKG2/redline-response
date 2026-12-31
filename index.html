@@ -1068,9 +1068,9 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
     if (fxParts.length > 200) fxParts.splice(0, fxParts.length - 200);
   }
 
-  // ---- Very Rare NPC-on-NPC Crashes + Full Emergency Response (Police, Ambulance, Fire Engine, Tow Truck & Cones!) ----
+  // ---- Extremely Rare NPC-on-NPC Crashes + Full Emergency Response (Police, Ambulance, Fire Engine, Tow Truck & Cones!) ----
   let incidents = [];
-  let nextIncidentTimer = 240 + Math.random() * 180; // very, very rare organic crashes (4-7 min)
+  let nextIncidentTimer = 900 + Math.random() * 600; // extremely rare organic crashes (15-25 min)
 
   function spawnNpcCrash(zPos, forceLat = null) {
     if (incidents.length >= 1) return;
@@ -1111,7 +1111,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
       nextIncidentTimer -= dt;
       if (nextIncidentTimer <= 0 && incidents.length === 0) {
         spawnNpcCrash(car.z + 82);
-        nextIncidentTimer = 300 + Math.random() * 240; // very, very rare (5-9 min between crashes)
+        nextIncidentTimer = 900 + Math.random() * 600; // extremely rare (15-25 min between crashes)
       }
     }
     for (let i = incidents.length - 1; i >= 0; i--) {
@@ -1277,22 +1277,22 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
     const spec = activeCar(); hbrkHold = false;
     if (camMode === 4) { camMode = 0; btnCam.textContent = "CAM: CHASE"; }
     car = { z:0, lat:-2.1, vLat:0, speedMs:0, hp:spec.hp, invuln:0, nitro:100, gear:1, rpm:0.12, roll:0, pitch:0, steer:0, boosting:false, braking:false, handbrake:false, spinYaw:0, spinVel:0, shiftHint:"" };
-    traffic = []; popups = []; fxParts = []; incidents = []; nextIncidentTimer = 240 + Math.random() * 180;
+    traffic = []; popups = []; fxParts = []; incidents = []; nextIncidentTimer = 900 + Math.random() * 600;
     score = 0; scoreAccum = 0; distKm = 0; combo = 1; comboTimer = 0; shake = 0; flash = 0; spawnCd = 0.35;
     crashTimer = 0; crashInfo = ""; crashAngle = 0; lastRedWarn = -999; worldTime = 0;
     const initCars = [
-      { z: 24,  lat:  2.1, kind: "sedan", spd: 18 },
-      { z: 32,  lat:  6.1, kind: "truck", spd: 15 },
-      { z: 44,  lat: -2.1, kind: "suv",   spd: 20 },
-      { z: 58,  lat:  2.1, kind: "truck", spd: 16 },
-      { z: 72,  lat:  6.1, kind: "sedan", spd: 21 },
-      { z: 86,  lat: -2.1, kind: "sedan", spd: 19 },
-      { z: 102, lat:  2.1, kind: "suv",   spd: 18 },
-      { z: 118, lat:  6.1, kind: "truck", spd: 15 },
-      { z: 134, lat: -2.1, kind: "suv",   spd: 21 },
-      { z: 152, lat:  2.1, kind: "sedan", spd: 22 },
-      { z: 170, lat:  6.1, kind: "suv",   spd: 19 },
-      { z: 188, lat: -2.1, kind: "truck", spd: 16 },
+      { z: 26,  lat:  2.1, kind: "sedan", spd: 18 },
+      { z: 36,  lat:  6.1, kind: "truck", spd: 15 },
+      { z: 54,  lat:  2.1, kind: "truck", spd: 16 },
+      { z: 68,  lat:  6.1, kind: "sedan", spd: 21 },
+      { z: 82,  lat: -2.1, kind: "suv",   spd: 21 },
+      { z: 96,  lat:  2.1, kind: "suv",   spd: 18 },
+      { z: 112, lat:  6.1, kind: "truck", spd: 15 },
+      { z: 126, lat: -2.1, kind: "sedan", spd: 20 },
+      { z: 142, lat:  2.1, kind: "sedan", spd: 22 },
+      { z: 158, lat:  6.1, kind: "suv",   spd: 19 },
+      { z: 174, lat: -2.1, kind: "suv",   spd: 21 },
+      { z: 190, lat:  2.1, kind: "truck", spd: 16 },
     ];
     initCars.forEach((c, i) => traffic.push({
       z: c.z, lat: c.lat, speedMs: c.spd, kind: c.kind, col: TRAFFIC_COLS[i % TRAFFIC_COLS.length],
@@ -1339,7 +1339,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
   }
 
   function triggerCrash(hitCar, impactKmh, msg, hitCol) {
-    car.hp -= 1; car.invuln = 2.8; hbrkHold = false; updateHbrkUI();
+    car.hp -= 1; car.invuln = 3.6; hbrkHold = false; updateHbrkUI();
     const hitLat = hitCar ? hitCar.lat : car.lat, side = car.lat >= hitLat ? 1 : -1;
     crashTimer = 1.65; crashInfo = `${msg} · ${Math.round(impactKmh)} KM/H`; crashAngle = Math.random()*0.8 - 0.4;
     car.spinVel = side * (2.6 + Math.min(3.0, impactKmh / 45)); car.speedMs = Math.max(0, car.speedMs * 0.25);
@@ -1575,7 +1575,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
         if (state === "playing" && Math.abs(car.lat-t.lat)<2.1 && car.speedMs<2.0 && car.z>t.z && car.z-t.z<15) { tgtSpd = 0; t.braking = true; }
         t.speedMs += (tgtSpd - t.speedMs) * Math.min(1, dt*3.8); t.z += t.speedMs * dt;
         if (t.z < car.z - 28 || t.z > car.z + 215) { traffic.splice(i, 1); continue; }
-        const dz = t.z - car.z, dl = Math.abs(t.lat - car.lat), hitL = t.kind==="truck"?5.6:4.25, hitW = t.kind==="truck"?2.2:1.88;
+        const dz = t.z - car.z, dl = Math.abs(t.lat - car.lat), hitL = t.kind==="truck"?4.9:3.7, hitW = t.kind==="truck"?1.75:1.48;
         if (state === "playing" && Math.abs(dz)<hitL && dl<hitW && car.invuln<=0 && (Math.abs(car.speedMs)>2.0||t.speedMs>2.0)) {
           triggerCrash(t, Math.max(25, Math.abs(car.speedMs-t.speedMs)*3.6+22), "CAR CRASH!", t.col); break;
         } else if (state === "playing" && !t.near && dz<-1.0 && dz>-8.0 && dl<3.6 && dl>=hitW && car.speedMs>12) {
@@ -1586,7 +1586,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
       }
       if (state === "playing" && car.invuln <= 0) {
         for (const b of buses) {
-          if (Math.abs(b.z-car.z)<6.8 && Math.abs(b.lat-car.lat)<2.25 && (Math.abs(car.speedMs)>2.0||b.speedMs>2.0)) {
+          if (Math.abs(b.z-car.z)<5.9 && Math.abs(b.lat-car.lat)<1.85 && (Math.abs(car.speedMs)>2.0||b.speedMs>2.0)) {
             triggerCrash(null, Math.max(30, Math.abs(car.speedMs)*3.6), "BUS IMPACT!", [0.95,0.72,0.14]); break;
           }
         }

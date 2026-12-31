@@ -64,6 +64,28 @@
   .apx-touch { position: absolute; inset: 0; pointer-events: none; display: none; justify-content: space-between; align-items: flex-end; padding: 10px 12px; box-sizing: border-box; z-index: 4; }
   @media (pointer: coarse), (hover: none) { .apx-touch { display: flex; } .apx-hint { display: none; } }
   .apx-stage.touch-on .apx-touch { display: flex; }
+  .apx-stage.force-desktop .apx-touch { display: none !important; }
+  .apx-devpick {
+    position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; padding: 16px;
+    background: radial-gradient(circle at center, rgba(15,23,42,0.82), rgba(4,7,15,0.92));
+    backdrop-filter: blur(6px); text-align: center;
+  }
+  .apx-devpick.hidden { display: none; }
+  .apx-devpick-title { font-size: clamp(16px, 3vw, 24px); font-weight: 900; letter-spacing: 0.12em; color: #f8fafc; text-shadow: 0 0 18px rgba(251,146,60,0.55); }
+  .apx-devpick-sub { font-size: 11px; font-weight: 700; color: #fdba74; letter-spacing: 0.08em; }
+  .apx-devpick-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .apx-devbtn {
+    cursor: pointer; min-width: 170px; padding: 16px 22px; border-radius: 14px;
+    border: 2px solid rgba(251,146,60,0.55); background: rgba(30,41,59,0.92); color: #f8fafc;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    font-family: ui-sans-serif, system-ui, sans-serif; transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+  }
+  .apx-devbtn:hover, .apx-devbtn:active { transform: scale(1.04); border-color: #fde047; background: rgba(251,146,60,0.28); }
+  .apx-devbtn .ic { font-size: 32px; line-height: 1; }
+  .apx-devbtn .lb { font-size: 14px; font-weight: 900; letter-spacing: 0.08em; }
+  .apx-devbtn .ds { font-size: 10px; color: #cbd5e1; font-weight: 600; }
   .apx-tcol { display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
   .apx-trow { display: flex; gap: 8px; align-items: center; pointer-events: none; }
   .apx-tbtn {
@@ -132,6 +154,22 @@
           <button class="apx-tbtn brk" data-key="KeyS" type="button">BRK/R</button>
           <button class="apx-tbtn gas" data-key="KeyW" type="button">GAS</button>
         </div>
+      </div>
+    </div>
+    <div class="apx-devpick" id="apx-devpick">
+      <div class="apx-devpick-title">REDLINE RESPONSE</div>
+      <div class="apx-devpick-sub">WHICH DEVICE ARE YOU PLAYING ON?</div>
+      <div class="apx-devpick-row">
+        <button class="apx-devbtn" id="apx-pick-phone" type="button">
+          <span class="ic">📱</span>
+          <span class="lb">PHONE / TABLET</span>
+          <span class="ds">On-screen touch controls</span>
+        </button>
+        <button class="apx-devbtn" id="apx-pick-laptop" type="button">
+          <span class="ic">💻</span>
+          <span class="lb">LAPTOP / DESKTOP</span>
+          <span class="ds">Keyboard controls (WASD / Arrows)</span>
+        </button>
       </div>
     </div>
   </div>
@@ -1235,7 +1273,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
     state = start ? "playing" : "title";
     btnPause.classList.remove("active"); btnPause.textContent = "PAUSE";
     updateGearUI(); updateHbrkUI();
-    if (start) { garageEl.classList.remove("open"); btnGarage.classList.remove("active"); unlockAudio(); glCanvas.focus(); sfxTone(180, 480, 0.2, "triangle", 0.06); cgNotify("gameplayStart"); }
+    if (start) { if (typeof devPickEl !== "undefined" && devPickEl) devPickEl.classList.add("hidden"); garageEl.classList.remove("open"); btnGarage.classList.remove("active"); unlockAudio(); glCanvas.focus(); sfxTone(180, 480, 0.2, "triangle", 0.06); cgNotify("gameplayStart"); }
     else silenceEngine();
   }
   function updateGearUI() {
@@ -1834,17 +1872,40 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
   function onKeyUp(e) { keys.delete(e.code); }
   function onBlur() { keys.clear(); hbrkHold = false; updateHbrkUI(); if (state === "playing") togglePause(); else silenceEngine(); }
   function onVis() { if (document.hidden) { keys.clear(); hbrkHold = false; updateHbrkUI(); if (state === "playing") togglePause(); else silenceEngine(); } }
-  function onDown() { unlockAudio(); glCanvas.focus(); if (state === "title" || state === "gameover") resetGame(true); }
+  function onDown() { unlockAudio(); glCanvas.focus(); if (state === "title" && devPickEl && !devPickEl.classList.contains("hidden")) return; if (state === "title" || state === "gameover") resetGame(true); }
 
   // Multi-touch-safe mobile controls
   const stageEl = document.getElementById("apx-stage");
   const btnTouch = document.getElementById("apx-touch-btn");
   const touchEl = document.getElementById("apx-touch");
+  const devPickEl = document.getElementById("apx-devpick");
+  const btnPickPhone = document.getElementById("apx-pick-phone");
+  const btnPickLaptop = document.getElementById("apx-pick-laptop");
+  const hintEl = document.querySelector ? document.querySelector(".apx-hint") : null;
   const tCam = document.getElementById("apx-t-cam"), tRes = document.getElementById("apx-t-res");
   const tGdn = document.getElementById("apx-t-gdn"), tGup = document.getElementById("apx-t-gup"), tHbk = document.getElementById("apx-t-hbk");
   const _touchCleanups = [];
+  let deviceMode = null;
+  const applyDevice = (mode, startNow = false) => {
+    deviceMode = mode;
+    try { localStorage.setItem("redline_device", mode); } catch (e) {}
+    if (stageEl) {
+      stageEl.classList.toggle("touch-on", mode === "phone");
+      stageEl.classList.toggle("force-desktop", mode === "laptop");
+    }
+    if (btnTouch) btnTouch.classList.toggle("active", mode === "phone");
+    if (hintEl && hintEl.style) hintEl.style.display = mode === "phone" ? "none" : "";
+    if (devPickEl) devPickEl.classList.add("hidden");
+    if (startNow) { unlockAudio(); resetGame(true); glCanvas.focus(); }
+  };
+  if (btnPickPhone) btnPickPhone.onclick = () => applyDevice("phone", true);
+  if (btnPickLaptop) btnPickLaptop.onclick = () => applyDevice("laptop", true);
   if (btnTouch && stageEl) {
-    btnTouch.onclick = () => { const on = stageEl.classList.toggle("touch-on"); btnTouch.classList.toggle("active", on); releaseBtn(btnTouch); };
+    btnTouch.onclick = () => {
+      const next = deviceMode === "phone" ? "laptop" : "phone";
+      applyDevice(next, false);
+      releaseBtn(btnTouch);
+    };
   }
   const activePtrKeys = new Map();
   const syncTouchKey = (code) => {
@@ -1899,7 +1960,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
   window.addEventListener("blur", onBlur);
   document.addEventListener("visibilitychange", onVis);
   glCanvas.addEventListener("mousedown", onDown);
-  const _allBtns = [btnPlay, btnGarage, btnTrans, btnEmerg, btnGdn, btnGup, btnHbrk, btnReset, btnPause, btnDisp, btnTod, btnCam, btnSfx, btnAuto, btnTouch];
+  const _allBtns = [btnPlay, btnGarage, btnTrans, btnEmerg, btnGdn, btnGup, btnHbrk, btnReset, btnPause, btnDisp, btnTod, btnCam, btnSfx, btnAuto, btnTouch, btnPickPhone, btnPickLaptop];
   window.__apexCleanup = () => {
     cancelAnimationFrame(rafId); silenceEngine();
     try { if (engOsc1) engOsc1.stop(); if (engOsc2) engOsc2.stop(); if (audioCtx && audioCtx.close) audioCtx.close(); } catch (e) {}

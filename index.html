@@ -1068,9 +1068,9 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
     if (fxParts.length > 200) fxParts.splice(0, fxParts.length - 200);
   }
 
-  // ---- Rare NPC-on-NPC Crashes + Full Emergency Response (Police, Ambulance, Fire Engine, Tow Truck & Cones!) ----
+  // ---- Very Rare NPC-on-NPC Crashes + Full Emergency Response (Police, Ambulance, Fire Engine, Tow Truck & Cones!) ----
   let incidents = [];
-  let nextIncidentTimer = 28; // rare organic crashes while driving
+  let nextIncidentTimer = 240 + Math.random() * 180; // very, very rare organic crashes (4-7 min)
 
   function spawnNpcCrash(zPos, forceLat = null) {
     if (incidents.length >= 1) return;
@@ -1111,7 +1111,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
       nextIncidentTimer -= dt;
       if (nextIncidentTimer <= 0 && incidents.length === 0) {
         spawnNpcCrash(car.z + 82);
-        nextIncidentTimer = 38 + Math.random() * 20;
+        nextIncidentTimer = 300 + Math.random() * 240; // very, very rare (5-9 min between crashes)
       }
     }
     for (let i = incidents.length - 1; i >= 0; i--) {
@@ -1202,8 +1202,9 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
   }
   function seedCityEntities(baseZ) {
     npcs = []; buses = []; totalBoarded = 0;
-    buses.push({ z: baseZ+38, lat: STOP_LAT, speedMs: 8.5, state: "drive", timer: 0, door: 0, stopZ: STOP_OFFSET, boarded: 2 });
-    buses.push({ z: baseZ+290, lat: STOP_LAT, speedMs: 13.5, state: "drive", timer: 0, door: 0, stopZ: STOP_OFFSET+STOP_STEP, boarded: 1 });
+    buses.push({ z: baseZ+28,  lat: STOP_LAT, speedMs: 8.0,  state: "drive", timer: 0, door: 0, stopZ: STOP_OFFSET, boarded: 2 });
+    buses.push({ z: baseZ+120, lat: STOP_LAT, speedMs: 12.0, state: "drive", timer: 0, door: 0, stopZ: STOP_OFFSET+STOP_STEP, boarded: 1 });
+    buses.push({ z: baseZ+235, lat: STOP_LAT, speedMs: 13.5, state: "drive", timer: 0, door: 0, stopZ: STOP_OFFSET+STOP_STEP*2, boarded: 2 });
     ensureStopPassengers(STOP_OFFSET); ensureStopPassengers(STOP_OFFSET+STOP_STEP);
     for (let i = 0; i < 20; i++) npcs.push(makeNPC("stroll", baseZ+8+i*9.5, (i%2===0?-1:1)*(ROAD_HALF+1.45+(i%3)*0.95)));
     npcs.push(makeNPC("cross", LIGHT_OFFSET, -ROAD_HALF-0.9, { interZ: LIGHT_OFFSET, crossDir: 1 }));
@@ -1276,14 +1277,27 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
     const spec = activeCar(); hbrkHold = false;
     if (camMode === 4) { camMode = 0; btnCam.textContent = "CAM: CHASE"; }
     car = { z:0, lat:-2.1, vLat:0, speedMs:0, hp:spec.hp, invuln:0, nitro:100, gear:1, rpm:0.12, roll:0, pitch:0, steer:0, boosting:false, braking:false, handbrake:false, spinYaw:0, spinVel:0, shiftHint:"" };
-    traffic = []; popups = []; fxParts = []; incidents = []; nextIncidentTimer = 26;
-    score = 0; scoreAccum = 0; distKm = 0; combo = 1; comboTimer = 0; shake = 0; flash = 0; spawnCd = 0.6;
+    traffic = []; popups = []; fxParts = []; incidents = []; nextIncidentTimer = 240 + Math.random() * 180;
+    score = 0; scoreAccum = 0; distKm = 0; combo = 1; comboTimer = 0; shake = 0; flash = 0; spawnCd = 0.35;
     crashTimer = 0; crashInfo = ""; crashAngle = 0; lastRedWarn = -999; worldTime = 0;
-    for (let i = 0; i < 6; i++) traffic.push({
-      z: 42 + i*38, lat: [-2.1,2.1,6.1,-2.1][i%4], speedMs: 18+Math.random()*8,
-      kind: i===4?"truck":i%2===0?"suv":"sedan", col: TRAFFIC_COLS[i%TRAFFIC_COLS.length],
+    const initCars = [
+      { z: 24,  lat:  2.1, kind: "sedan", spd: 18 },
+      { z: 32,  lat:  6.1, kind: "truck", spd: 15 },
+      { z: 44,  lat: -2.1, kind: "suv",   spd: 20 },
+      { z: 58,  lat:  2.1, kind: "truck", spd: 16 },
+      { z: 72,  lat:  6.1, kind: "sedan", spd: 21 },
+      { z: 86,  lat: -2.1, kind: "sedan", spd: 19 },
+      { z: 102, lat:  2.1, kind: "suv",   spd: 18 },
+      { z: 118, lat:  6.1, kind: "truck", spd: 15 },
+      { z: 134, lat: -2.1, kind: "suv",   spd: 21 },
+      { z: 152, lat:  2.1, kind: "sedan", spd: 22 },
+      { z: 170, lat:  6.1, kind: "suv",   spd: 19 },
+      { z: 188, lat: -2.1, kind: "truck", spd: 16 },
+    ];
+    initCars.forEach((c, i) => traffic.push({
+      z: c.z, lat: c.lat, speedMs: c.spd, kind: c.kind, col: TRAFFIC_COLS[i % TRAFFIC_COLS.length],
       near: false, braking: false, wrecked: false, vx: 0, vz: 0, spin: 0, spinVel: 0,
-    });
+    }));
     seedCityEntities(0);
     state = start ? "playing" : "title";
     btnPause.classList.remove("active"); btnPause.textContent = "PAUSE";
@@ -1340,7 +1354,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
 
   function updateCitySimulation(dt) {
     for (let i = buses.length - 1; i >= 0; i--) {
-      const b = buses[i]; if (b.z < car.z - 45) { buses.splice(i, 1); continue; }
+      const b = buses[i]; if (b.z < car.z - 45 || b.z > car.z + 340) { buses.splice(i, 1); continue; }
       const interZ = nextIntersectionAhead(b.z - 1), sig = signalStateAt(interZ), distLight = interZ - 6.0 - b.z;
       const mustStopLight = (sig.color === "red" || sig.color === "amber") && distLight > -1.5 && distLight < 18.0;
       if (b.stopZ < b.z - 10) b.stopZ = STOP_OFFSET + Math.ceil((b.z - STOP_OFFSET) / STOP_STEP) * STOP_STEP;
@@ -1369,10 +1383,10 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
         if (b.door <= 0.02) { b.state = "drive"; b.stopZ += STOP_STEP; }
       }
     }
-    while (buses.length < 2) {
-      const farZ = Math.max(car.z + 135, buses.length ? Math.max(...buses.map(x => x.z)) + 210 : car.z + 38);
+    while (buses.length < 3) {
+      const farZ = Math.max(car.z + 110, buses.length ? Math.max(...buses.map(x => x.z)) + 135 : car.z + 28);
       const nextStop = STOP_OFFSET + Math.ceil((farZ - STOP_OFFSET) / STOP_STEP) * STOP_STEP;
-      buses.push({ z: farZ, lat: STOP_LAT, speedMs: 13.5, state: "drive", timer: 0, door: 0, stopZ: nextStop, boarded: 1 });
+      buses.push({ z: farZ, lat: STOP_LAT, speedMs: 12.5, state: "drive", timer: 0, door: 0, stopZ: nextStop, boarded: 1 });
       ensureStopPassengers(nextStop);
     }
 
@@ -1540,15 +1554,15 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
       }
 
       spawnCd -= dt;
-      if (spawnCd <= 0 && traffic.length < 9) {
-        const lane = [-2.1,2.1,6.1][Math.floor(Math.random()*3)], sz = car.z + 205 + Math.random()*35;
-        const blockedT = traffic.some(t => Math.abs(t.z-sz)<22 && Math.abs(t.lat-lane)<2.2);
-        const blockedB = buses.some(b => Math.abs(b.z-sz)<26 && Math.abs(b.lat-lane)<2.6);
+      if (spawnCd <= 0 && traffic.length < 14) {
+        const lane = [-2.1,2.1,6.1][Math.floor(Math.random()*3)], sz = car.z + 85 + Math.random()*85;
+        const blockedT = traffic.some(t => Math.abs(t.z-sz)<20 && Math.abs(t.lat-lane)<2.2);
+        const blockedB = buses.some(b => Math.abs(b.z-sz)<24 && Math.abs(b.lat-lane)<2.6);
         if (!blockedT && !blockedB) {
           const r = Math.random();
-          traffic.push({ z: sz, lat: lane, speedMs: (r<0.2?17:22)+Math.random()*8, kind: r<0.2?"truck":r<0.55?"suv":"sedan", col: TRAFFIC_COLS[Math.floor(Math.random()*TRAFFIC_COLS.length)], near: false, braking: false, wrecked: false, vx: 0, vz: 0, spin: 0, spinVel: 0 });
+          traffic.push({ z: sz, lat: lane, speedMs: (r<0.28?15:19)+Math.random()*6, kind: r<0.28?"truck":r<0.62?"suv":"sedan", col: TRAFFIC_COLS[Math.floor(Math.random()*TRAFFIC_COLS.length)], near: false, braking: false, wrecked: false, vx: 0, vz: 0, spin: 0, spinVel: 0 });
         }
-        spawnCd = Math.max(0.55, 1.15 - distKm * 0.05);
+        spawnCd = Math.max(0.35, 0.70 - distKm * 0.03);
       }
       for (let i = traffic.length - 1; i >= 0; i--) {
         const t = traffic[i]; if (t.wrecked) continue;
@@ -1560,7 +1574,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
         for (const inc of incidents) { for (const v of [inc.wreckA, inc.wreckB, inc.police, inc.ambulance, inc.fireTruck, inc.towTruck]) { if (Math.abs(v.lat-t.lat)<2.6 && v.z>t.z && v.z-t.z<28) { tgtSpd = 0; t.braking = true; } } }
         if (state === "playing" && Math.abs(car.lat-t.lat)<2.1 && car.speedMs<2.0 && car.z>t.z && car.z-t.z<15) { tgtSpd = 0; t.braking = true; }
         t.speedMs += (tgtSpd - t.speedMs) * Math.min(1, dt*3.8); t.z += t.speedMs * dt;
-        if (t.z < car.z - 28) { traffic.splice(i, 1); continue; }
+        if (t.z < car.z - 28 || t.z > car.z + 215) { traffic.splice(i, 1); continue; }
         const dz = t.z - car.z, dl = Math.abs(t.lat - car.lat), hitL = t.kind==="truck"?5.6:4.25, hitW = t.kind==="truck"?2.2:1.88;
         if (state === "playing" && Math.abs(dz)<hitL && dl<hitW && car.invuln<=0 && (Math.abs(car.speedMs)>2.0||t.speedMs>2.0)) {
           triggerCrash(t, Math.max(25, Math.abs(car.speedMs-t.speedMs)*3.6+22), "CAR CRASH!", t.col); break;

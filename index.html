@@ -67,9 +67,24 @@
   .apx-stage.force-desktop .apx-touch { display: none !important; }
   .apx-devpick {
     position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 14px; padding: 16px;
+    align-items: center; justify-content: center; gap: 14px; padding: 16px; box-sizing: border-box;
+    overflow-y: auto;
     background: radial-gradient(circle at center, rgba(15,23,42,0.82), rgba(4,7,15,0.92));
     backdrop-filter: blur(6px); text-align: center;
+  }
+  .apx-devbtn.last { border-color: #fbbf24; box-shadow: 0 0 18px rgba(251,191,36,0.35), 0 12px 30px rgba(0,0,0,0.5); }
+  @media (max-height: 500px) {
+    .apx-touch { padding: 6px 8px; }
+    .apx-tcol, .apx-trow { gap: 5px; }
+    .apx-tbtn { min-width: 44px; height: 42px; font-size: 12px; border-radius: 10px; }
+    .apx-tbtn.sm { min-width: 34px; height: 26px; font-size: 9.5px; padding: 0 5px; }
+    .apx-tbtn.gas { min-width: 52px; height: 54px; }
+    .apx-tbtn.brk { min-width: 46px; height: 44px; font-size: 10px; }
+    .apx-tbtn.nit { min-width: 46px; height: 34px; font-size: 9.5px; }
+    .apx-tbtn.steer { min-width: 50px; height: 50px; font-size: 18px; }
+    .apx-devpick { gap: 8px; padding: 8px; }
+    .apx-devbtn { min-width: 138px; padding: 10px 14px; }
+    .apx-devbtn .ic { font-size: 22px; }
   }
   .apx-devpick.hidden { display: none; }
   .apx-devpick-title { font-size: clamp(16px, 3vw, 24px); font-weight: 900; letter-spacing: 0.12em; color: #f8fafc; text-shadow: 0 0 18px rgba(251,146,60,0.55); }
@@ -1769,8 +1784,9 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
       hctx.fillRect(24, 42, 206*(car.handbrake?1:(car.nitro/100)), 14);
       hctx.fillStyle = "#fff"; hctx.font = "800 9px ui-monospace, monospace";
       hctx.fillText(car.handbrake?"HANDBRAKE ON (PRESS H)":car.speedMs<0.3&&state==="playing"?"STOPPED · W / S(REV)":`NITRO · ${totalBoarded} BOARDED`, 30, 52);
+      const touchActive = (typeof deviceMode !== "undefined" && deviceMode === "phone") || (typeof stageEl !== "undefined" && stageEl && stageEl.classList.contains("touch-on"));
       if (miniDispReady) {
-        const mx = 14, my = H-108, ms = 94;
+        const mx = 14, my = touchActive ? 88 : H-108, ms = touchActive ? 78 : 94;
         hctx.fillStyle = "rgba(7,11,20,0.75)"; hctx.fillRect(mx-4, my-18, ms+8, ms+22);
         hctx.strokeStyle = showDisp?"#2dd4bf":"rgba(148,163,184,0.45)"; hctx.strokeRect(mx-4, my-18, ms+8, ms+22);
         hctx.drawImage(miniDisp, mx, my, ms, ms);
@@ -1781,7 +1797,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
       }
       hctx.textAlign = "right"; hctx.font = "900 18px ui-monospace, monospace"; hctx.fillStyle = "#fde047"; hctx.fillText(`${score.toLocaleString()}`, W-18, 32);
       hctx.font = "700 11px ui-monospace, monospace"; hctx.fillStyle = "#e2e8f0"; hctx.fillText(`${distKm.toFixed(2)} km  ·  x${combo}  ·  BEST ${best.toLocaleString()}`, W-18, 49);
-      const gx = W-82, gy = H-76, gr = 56;
+      const gx = W-82, gy = touchActive ? 132 : H-76, gr = touchActive ? 48 : 56;
       hctx.fillStyle = "rgba(7,11,20,0.74)"; hctx.beginPath(); hctx.arc(gx, gy, gr+6, 0, Math.PI*2); hctx.fill();
       hctx.strokeStyle = "rgba(148,163,184,0.35)"; hctx.lineWidth = 8; hctx.beginPath(); hctx.arc(gx, gy, gr-2, Math.PI*0.78, Math.PI*2.22); hctx.stroke();
       hctx.strokeStyle = car.handbrake?"#ef4444":car.boosting?"#38bdf8":(car.rpm>0.80?"#ef4444":"#fb923c");
@@ -1854,6 +1870,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
   function onKeyDown(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code)) e.preventDefault();
+    if (state === "title" && typeof devPickEl !== "undefined" && devPickEl && !devPickEl.classList.contains("hidden")) return;
     keys.add(e.code);
     if ((e.code === "Enter" || e.code === "Space") && !e.repeat && (state === "title" || state === "gameover")) { e.preventDefault(); resetGame(true); }
     else if (e.code === "KeyR" && !e.repeat) resetGame(true);
@@ -1870,8 +1887,8 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
     else if (e.code === "KeyM" && !e.repeat) toggleSfx();
   }
   function onKeyUp(e) { keys.delete(e.code); }
-  function onBlur() { keys.clear(); hbrkHold = false; updateHbrkUI(); if (state === "playing") togglePause(); else silenceEngine(); }
-  function onVis() { if (document.hidden) { keys.clear(); hbrkHold = false; updateHbrkUI(); if (state === "playing") togglePause(); else silenceEngine(); } }
+  function onBlur() { keys.clear(); if (typeof clearTouchState === "function") clearTouchState(); hbrkHold = false; updateHbrkUI(); if (state === "playing") togglePause(); else silenceEngine(); }
+  function onVis() { if (document.hidden) { keys.clear(); if (typeof clearTouchState === "function") clearTouchState(); hbrkHold = false; updateHbrkUI(); if (state === "playing") togglePause(); else silenceEngine(); } }
   function onDown() { unlockAudio(); glCanvas.focus(); if (state === "title" && devPickEl && !devPickEl.classList.contains("hidden")) return; if (state === "title" || state === "gameover") resetGame(true); }
 
   // Multi-touch-safe mobile controls
@@ -1886,6 +1903,11 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
   const tGdn = document.getElementById("apx-t-gdn"), tGup = document.getElementById("apx-t-gup"), tHbk = document.getElementById("apx-t-hbk");
   const _touchCleanups = [];
   let deviceMode = null;
+  try {
+    const savedDev = localStorage.getItem("redline_device");
+    if (savedDev === "phone" && btnPickPhone) btnPickPhone.classList.add("last");
+    else if (savedDev === "laptop" && btnPickLaptop) btnPickLaptop.classList.add("last");
+  } catch (e) {}
   const applyDevice = (mode, startNow = false) => {
     deviceMode = mode;
     try { localStorage.setItem("redline_device", mode); } catch (e) {}
@@ -1895,7 +1917,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
     }
     if (btnTouch) btnTouch.classList.toggle("active", mode === "phone");
     if (hintEl && hintEl.style) hintEl.style.display = mode === "phone" ? "none" : "";
-    if (devPickEl) devPickEl.classList.add("hidden");
+    if (startNow && devPickEl) devPickEl.classList.add("hidden");
     if (startNow) { unlockAudio(); resetGame(true); glCanvas.focus(); }
   };
   if (btnPickPhone) btnPickPhone.onclick = () => applyDevice("phone", true);
@@ -1908,6 +1930,12 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
     };
   }
   const activePtrKeys = new Map();
+  const clearTouchState = () => {
+    activePtrKeys.clear();
+    if (touchEl && touchEl.querySelectorAll) {
+      touchEl.querySelectorAll("[data-key]").forEach((el) => el.classList.remove("pressed"));
+    }
+  };
   const syncTouchKey = (code) => {
     let held = false;
     for (const v of activePtrKeys.values()) if (v === code) { held = true; break; }
@@ -1928,18 +1956,18 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
       const up = (ev) => {
         if (ev.preventDefault) ev.preventDefault();
         activePtrKeys.delete(ev.pointerId);
-        el.classList.remove("pressed");
         syncTouchKey(code);
+        el.classList.toggle("pressed", keys.has(code));
       };
       el.addEventListener("pointerdown", down, { passive: false });
       el.addEventListener("pointerup", up);
       el.addEventListener("pointercancel", up);
-      el.addEventListener("pointerleave", up);
+      el.addEventListener("lostpointercapture", up);
       _touchCleanups.push(() => {
         el.removeEventListener("pointerdown", down);
         el.removeEventListener("pointerup", up);
         el.removeEventListener("pointercancel", up);
-        el.removeEventListener("pointerleave", up);
+        el.removeEventListener("lostpointercapture", up);
       });
     });
   }
@@ -1972,6 +2000,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
       for (const p of _glProgs) gl.deleteProgram(p);
       for (const s of _glShaders) gl.deleteShader(s);
     } catch (e) {}
+    clearTouchState();
     for (const fn of _touchCleanups) fn();
     for (const b of _allBtns) if (b) b.onclick = null;
     window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp);

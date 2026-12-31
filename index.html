@@ -60,6 +60,30 @@
   .apx-bar i { display: block; height: 100%; background: linear-gradient(90deg, #fb923c, #fde047); }
   .apx-hint { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-top: 7px; font-size: 10.5px; color: #94a3b8; }
   .apx-kbd { display: inline-block; padding: 1px 4px; border-radius: 4px; border: 1px solid rgba(148,163,184,0.32); background: rgba(15,23,42,0.85); color: #f8fafc; font-family: ui-monospace, monospace; font-size: 9.5px; }
+  #apx-gl { touch-action: none; }
+  .apx-touch { position: absolute; inset: 0; pointer-events: none; display: none; justify-content: space-between; align-items: flex-end; padding: 10px 12px; box-sizing: border-box; z-index: 4; }
+  @media (pointer: coarse), (hover: none) { .apx-touch { display: flex; } .apx-hint { display: none; } }
+  .apx-stage.touch-on .apx-touch { display: flex; }
+  .apx-tcol { display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .apx-trow { display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  .apx-tbtn {
+    pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    min-width: 58px; height: 58px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.28);
+    background: rgba(15,23,42,0.52); backdrop-filter: blur(4px); color: #f8fafc;
+    font-family: ui-sans-serif, system-ui, sans-serif; font-weight: 900; font-size: 15px;
+    display: flex; align-items: center; justify-content: center; letter-spacing: 0.04em;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.4); transition: transform 0.06s, background 0.08s;
+  }
+  .apx-tbtn.pressed, .apx-tbtn:active { transform: scale(0.92); background: rgba(251,146,60,0.55); border-color: #fde047; }
+  .apx-tbtn.sm { min-width: 44px; height: 34px; font-size: 10.5px; border-radius: 9px; padding: 0 8px; }
+  .apx-tbtn.gas { background: rgba(22,163,74,0.42); border-color: rgba(134,239,172,0.65); min-width: 68px; height: 74px; }
+  .apx-tbtn.gas.pressed { background: rgba(34,197,94,0.72); }
+  .apx-tbtn.brk { background: rgba(220,38,38,0.42); border-color: rgba(252,165,165,0.65); min-width: 58px; height: 56px; font-size: 11px; }
+  .apx-tbtn.brk.pressed { background: rgba(239,68,68,0.72); }
+  .apx-tbtn.nit { background: rgba(14,165,233,0.42); border-color: rgba(125,211,252,0.7); min-width: 58px; height: 42px; font-size: 11px; }
+  .apx-tbtn.nit.pressed { background: rgba(56,189,248,0.78); }
+  .apx-tbtn.steer { min-width: 68px; height: 68px; font-size: 24px; }
+  .apx-tbtn.hbrk-on { background: rgba(220,38,38,0.78); border-color: #fca5a5; }
 </style>
 
 <div class="apx-wrap">
@@ -80,11 +104,36 @@
       <button class="apx-btn active" id="apx-sfx">SFX: ON</button>
       <button class="apx-btn" id="apx-pause">PAUSE</button>
       <button class="apx-btn" id="apx-reset">RESTART</button>
+      <button class="apx-btn" id="apx-touch-btn">TOUCH</button>
     </div>
   </div>
-  <div class="apx-stage">
+  <div class="apx-stage" id="apx-stage">
     <canvas id="apx-gl" width="880" height="490" tabindex="0"></canvas>
     <canvas id="apx-hud" width="880" height="490"></canvas>
+    <div class="apx-touch" id="apx-touch">
+      <div class="apx-tcol">
+        <div class="apx-trow">
+          <button class="apx-tbtn sm" id="apx-t-cam" type="button">CAM</button>
+          <button class="apx-tbtn sm" id="apx-t-res" type="button">RESCUE</button>
+        </div>
+        <div class="apx-trow">
+          <button class="apx-tbtn steer" data-key="KeyA" type="button">◀</button>
+          <button class="apx-tbtn steer" data-key="KeyD" type="button">▶</button>
+        </div>
+      </div>
+      <div class="apx-tcol" style="align-items:flex-end;">
+        <div class="apx-trow">
+          <button class="apx-tbtn sm" id="apx-t-gdn" type="button">− G</button>
+          <button class="apx-tbtn sm" id="apx-t-gup" type="button">+ G</button>
+          <button class="apx-tbtn sm" id="apx-t-hbk" type="button">H</button>
+          <button class="apx-tbtn nit" data-key="Space" type="button">NITRO</button>
+        </div>
+        <div class="apx-trow">
+          <button class="apx-tbtn brk" data-key="KeyS" type="button">BRK/R</button>
+          <button class="apx-tbtn gas" data-key="KeyW" type="button">GAS</button>
+        </div>
+      </div>
+    </div>
   </div>
   <div class="apx-shift-bar">
     <div class="apx-gear-ctl">
@@ -1166,6 +1215,8 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
     const on = hbrkHold;
     btnHbrk.classList.toggle("danger", on);
     btnHbrk.textContent = on ? "HANDBRAKE: ON (H)" : "HANDBRAKE: OFF (H)";
+    const tb = document.getElementById("apx-t-hbk");
+    if (tb) tb.classList.toggle("hbrk-on", on);
   }
   function resetGame(start = true) {
     if (state === "playing") cgNotify("gameplayStop");
@@ -1785,12 +1836,70 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
   function onVis() { if (document.hidden) { keys.clear(); hbrkHold = false; updateHbrkUI(); if (state === "playing") togglePause(); else silenceEngine(); } }
   function onDown() { unlockAudio(); glCanvas.focus(); if (state === "title" || state === "gameover") resetGame(true); }
 
+  // Multi-touch-safe mobile controls
+  const stageEl = document.getElementById("apx-stage");
+  const btnTouch = document.getElementById("apx-touch-btn");
+  const touchEl = document.getElementById("apx-touch");
+  const tCam = document.getElementById("apx-t-cam"), tRes = document.getElementById("apx-t-res");
+  const tGdn = document.getElementById("apx-t-gdn"), tGup = document.getElementById("apx-t-gup"), tHbk = document.getElementById("apx-t-hbk");
+  const _touchCleanups = [];
+  if (btnTouch && stageEl) {
+    btnTouch.onclick = () => { const on = stageEl.classList.toggle("touch-on"); btnTouch.classList.toggle("active", on); releaseBtn(btnTouch); };
+  }
+  const activePtrKeys = new Map();
+  const syncTouchKey = (code) => {
+    let held = false;
+    for (const v of activePtrKeys.values()) if (v === code) { held = true; break; }
+    if (held) keys.add(code); else keys.delete(code);
+  };
+  if (touchEl && touchEl.querySelectorAll) {
+    touchEl.querySelectorAll("[data-key]").forEach((el) => {
+      const code = el.getAttribute("data-key");
+      const down = (ev) => {
+        if (ev.preventDefault) ev.preventDefault();
+        unlockAudio();
+        if (state === "title" || state === "gameover") resetGame(true);
+        activePtrKeys.set(ev.pointerId, code);
+        el.classList.add("pressed");
+        keys.add(code);
+        try { if (el.setPointerCapture) el.setPointerCapture(ev.pointerId); } catch (e) {}
+      };
+      const up = (ev) => {
+        if (ev.preventDefault) ev.preventDefault();
+        activePtrKeys.delete(ev.pointerId);
+        el.classList.remove("pressed");
+        syncTouchKey(code);
+      };
+      el.addEventListener("pointerdown", down, { passive: false });
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
+      el.addEventListener("pointerleave", up);
+      _touchCleanups.push(() => {
+        el.removeEventListener("pointerdown", down);
+        el.removeEventListener("pointerup", up);
+        el.removeEventListener("pointercancel", up);
+        el.removeEventListener("pointerleave", up);
+      });
+    });
+  }
+  const bindTap = (el, fn) => {
+    if (!el) return;
+    const h = (ev) => { if (ev.preventDefault) ev.preventDefault(); unlockAudio(); fn(); };
+    el.addEventListener("pointerdown", h, { passive: false });
+    _touchCleanups.push(() => el.removeEventListener("pointerdown", h));
+  };
+  bindTap(tCam, cycleCam);
+  bindTap(tRes, triggerTestRescue);
+  bindTap(tGdn, () => shiftGear(-1));
+  bindTap(tGup, () => shiftGear(1));
+  bindTap(tHbk, () => { hbrkHold = !hbrkHold; updateHbrkUI(); tHbk.classList.toggle("hbrk-on", hbrkHold); });
+
   window.addEventListener("keydown", onKeyDown, { passive: false });
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onBlur);
   document.addEventListener("visibilitychange", onVis);
   glCanvas.addEventListener("mousedown", onDown);
-  const _allBtns = [btnPlay, btnGarage, btnTrans, btnEmerg, btnGdn, btnGup, btnHbrk, btnReset, btnPause, btnDisp, btnTod, btnCam, btnSfx, btnAuto];
+  const _allBtns = [btnPlay, btnGarage, btnTrans, btnEmerg, btnGdn, btnGup, btnHbrk, btnReset, btnPause, btnDisp, btnTod, btnCam, btnSfx, btnAuto, btnTouch];
   window.__apexCleanup = () => {
     cancelAnimationFrame(rafId); silenceEngine();
     try { if (engOsc1) engOsc1.stop(); if (engOsc2) engOsc2.stop(); if (audioCtx && audioCtx.close) audioCtx.close(); } catch (e) {}
@@ -1802,6 +1911,7 @@ varying vec3 vPos; varying vec3 vNorm; varying vec3 vCol; varying float vEmit; v
       for (const p of _glProgs) gl.deleteProgram(p);
       for (const s of _glShaders) gl.deleteShader(s);
     } catch (e) {}
+    for (const fn of _touchCleanups) fn();
     for (const b of _allBtns) if (b) b.onclick = null;
     window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("blur", onBlur); document.removeEventListener("visibilitychange", onVis);
